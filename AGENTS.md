@@ -135,9 +135,11 @@ Every implementation gets an independent review before it is reported done — `
 ## Rules (disk-hog definitions)
 
 - One JSON file per hog in `Sources/UndercroftCore/Rules/<id>.json`; format in that folder's README.
-- A new rule needs a source: vendor documentation or a reproducible observation, linked in the PR.
-- `safeToClear: true` only when the app fully recreates the data (caches, build products). Anything
-  holding user content (messages, projects, backups) is `false`.
+- A new rule needs a `source`: a non-empty URL to vendor documentation or a reproducible
+  observation, stored in the rule and linked in the PR.
+- Each target is `kind: cache` only when the app fully recreates the data (caches, build products).
+  Anything holding user content (messages, projects, backups, VM disks) or not certainly a pure
+  cache is `kind: reportOnly`, with the reason in `note`.
 
 ## Swift conventions
 
