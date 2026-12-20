@@ -48,16 +48,19 @@ private struct ResultsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            if result.isIncomplete {
-                IncompleteBanner(result: result)
+            if result.isIncomplete || !result.issueSummary.skipped.isEmpty {
+                IssuesBanner(result: result)
             }
             TabView {
                 VStack(alignment: .leading) {
-                    Text("Estimated total: \(result.leftoversTotal)").font(.headline)
+                    Text("No app found: \(result.noAppFoundTotal)").font(.headline)
+                    Text("All app data scanned: \(result.leftoversTotal), including data of installed apps. Sizes are estimates.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
                     LeftoversList(result: result)
                 }
                 .padding(8)
-                .tabItem { Text("Leftovers") }
+                .tabItem { Text("App data") }
 
                 VStack(alignment: .leading) {
                     Text("Estimated total: \(result.hogsTotal)").font(.headline)
@@ -71,13 +74,19 @@ private struct ResultsView: View {
     }
 }
 
-private struct IncompleteBanner: View {
+private struct IssuesBanner: View {
     let result: ScanResult
 
     var body: some View {
+        let summary = result.issueSummary
         VStack(alignment: .leading, spacing: 6) {
-            Label("Some folders couldn't be read — results are incomplete.", systemImage: "exclamationmark.triangle.fill")
-                .font(.headline)
+            if result.isIncomplete {
+                Label("Some locations couldn't be read — results are incomplete.", systemImage: "exclamationmark.triangle.fill")
+                    .font(.headline)
+            } else if let heading = summary.skippedHeading {
+                Label(heading.dropLast() + " (symbolic links and apps without an identifier).", systemImage: "info.circle")
+                    .font(.headline)
+            }
             if !result.leftovers.inventoryComplete {
                 Text("The app list is incomplete, so \"no app found\" may be wrong.")
             }
@@ -88,16 +97,14 @@ private struct IncompleteBanner: View {
                 DisclosureGroup("Details (\(result.issues.count))") {
                     ScrollView {
                         VStack(alignment: .leading, spacing: 4) {
-                            ForEach(Array(result.issues.enumerated()), id: \.offset) { _, issue in
-                                Text("\(issue.url.path(percentEncoded: false)) (\(issue.operation)): \(issue.message)")
-                                    .font(.caption.monospaced())
-                                    .textSelection(.enabled)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                            }
+                            IssueLines(heading: summary.gapsHeading, issues: summary.gaps)
+                            IssueLines(heading: summary.skippedHeading, issues: summary.skipped)
                         }
                     }
                     .frame(maxHeight: 150)
                 }
+            }
+            if summary.suggestsFullDiskAccess {
                 Button("Open Full Disk Access Settings") {
                     if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles") {
                         NSWorkspace.shared.open(url)
@@ -108,6 +115,23 @@ private struct IncompleteBanner: View {
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(.yellow.opacity(0.15), in: RoundedRectangle(cornerRadius: 8))
+    }
+}
+
+private struct IssueLines: View {
+    let heading: String?
+    let issues: [ScanIssue]
+
+    var body: some View {
+        if let heading {
+            Text(heading).font(.caption.bold())
+            ForEach(Array(issues.enumerated()), id: \.offset) { _, issue in
+                Text("\(issue.url.path(percentEncoded: false)) (\(issue.operation)): \(issue.message)")
+                    .font(.caption.monospaced())
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
     }
 }
 
@@ -155,7 +179,7 @@ private struct LeftoverRow: View {
                     .foregroundStyle(.secondary)
             }
             Spacer()
-            Text(CLIReport.total([item.size])).monospacedDigit()
+            Text(CLIReport.size(item.size)).monospacedDigit()
             ShowInFinderButton(url: item.url)
         }
         .help(item.url.path(percentEncoded: false))
@@ -211,7 +235,7 @@ private struct HogMatchRow: View {
                 }
             }
             Spacer()
-            Text(CLIReport.total([match.size])).monospacedDigit()
+            Text(CLIReport.size(match.size)).monospacedDigit()
             ShowInFinderButton(url: match.url)
         }
         .help(match.url.path(percentEncoded: false))

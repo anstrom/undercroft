@@ -21,19 +21,22 @@ struct ScanResult: Sendable {
 
     var groups: [LeftoverGroup] { LeftoverGrouping.groups(leftovers.items) }
     var leftoversTotal: String { LeftoverGrouping.total(of: leftovers) }
+    var noAppFoundTotal: String { LeftoverGrouping.noAppFoundTotal(of: leftovers) }
 
     var hogsTotal: String {
         var sizes = hogs.flatMap { $0.matches.map(\.size) }
-        if !hogIssues.isEmpty || ruleLoadingError != nil {
+        if hogIssues.contains(where: \.leavesGap) || ruleLoadingError != nil {
             sizes.append(SizeEstimate(bytes: 0, complete: false))
         }
         return CLIReport.total(sizes)
     }
 
-    /// Every location that could not be read, from all parts of the scan.
+    /// Every issue from all parts of the scan.
     var issues: [ScanIssue] { inventoryIssues + leftovers.issues + hogIssues }
+    var issueSummary: IssueSummary { IssueSummary(issues) }
 
-    var isIncomplete: Bool { !issues.isEmpty || !leftovers.inventoryComplete || ruleLoadingError != nil }
+    /// Part of what should have been scanned is missing.
+    var isIncomplete: Bool { !issueSummary.gaps.isEmpty || !leftovers.inventoryComplete || ruleLoadingError != nil }
 }
 
 /// Runs scans off the main actor and publishes the latest result.
