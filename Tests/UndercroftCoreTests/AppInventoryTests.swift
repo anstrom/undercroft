@@ -174,30 +174,10 @@ private func writeInfoPlist(in directory: URL, bundleID: String) throws {
     try data.write(to: directory.appending(component: "Info.plist"))
 }
 
-private func withTemporaryDirectory(_ body: (URL) throws -> Void) throws {
-    // Directory enumeration returns the physical path for macOS's /var alias.
-    let temporaryPath = FileManager.default.temporaryDirectory.path(percentEncoded: false)
-    let physicalPath = try #require(realpath(temporaryPath, nil))
-    defer { free(physicalPath) }
-    let root = URL(filePath: String(cString: physicalPath), directoryHint: .isDirectory)
-        .appending(component: UUID().uuidString, directoryHint: .isDirectory)
-    try FileManager.default.createDirectory(at: root, withIntermediateDirectories: false)
-    defer {
-        #expect(throws: Never.self) {
-            try FileManager.default.removeItem(at: root)
-        }
-    }
-    try body(root)
-}
-
 private func writeApp(at url: URL, bundleID: String?) throws {
     let contents = url.appending(component: "Contents", directoryHint: .isDirectory)
     try FileManager.default.createDirectory(at: contents, withIntermediateDirectories: true)
     let info = bundleID.map { ["CFBundleIdentifier": $0] } ?? [:]
     let data = try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0)
     try data.write(to: contents.appending(component: "Info.plist"))
-}
-
-private extension Array {
-    var onlyElement: Element? { count == 1 ? first : nil }
 }
