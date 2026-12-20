@@ -35,3 +35,10 @@ Many macOS apps keep large amounts of data under `~/Library`, which Finder hides
 - Orphan detection: an item under the scanned `~/Library` subfolders whose name looks like a reverse-DNS bundle ID (`a.b[.c…]`) not matching any installed app's bundle ID. Items sharing a vendor prefix with an installed app (e.g. `com.google.Keystone` while `com.google.Chrome` is installed) are marked **uncertain**, not orphaned.
 - Installed apps are discovered by reading `CFBundleIdentifier` from `Info.plist` in `/Applications`, `~/Applications`, and `/System/Applications`.
 - Platform floor: macOS 14, Swift 6 language mode.
+
+## Revision 2026-12-20 — scan-only first release
+An independent design review found that safe removal needs much more than a path guard: narrowly authorised targets, symlink/identity checks before each move, case-insensitive Apple protection including `group.com.apple.*`, shared Group Containers and LaunchAgents kept report-only, typed scan errors, per-target rule safety, and unambiguous uninstall with partial-failure reporting.
+
+Decision: **v0.1 is scan-only.** It shows apps' hidden data, data with no app found, and disk-hog caches, with estimated sizes and every unreadable location reported. No code path moves or deletes files. Removal (Trash-only, previewed, confirmed) is the "v0.2 — Safe removal" milestone, one GitHub issue per review item.
+
+Wording changes: "orphaned" → "no app found in scanned locations"; sizes are "estimated". Rules gain `schemaVersion`, per-target `kind` (`cache` / `reportOnly`), `quitApps`, `source`.
