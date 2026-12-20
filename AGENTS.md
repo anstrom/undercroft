@@ -5,9 +5,10 @@ Ground rules for AI coding agents (Claude Code, Codex, …) and humans working o
 
 ## What this project is
 
-Undercroft makes the data macOS apps hide under `~/Library` visible, and lets ordinary users reclaim it
-safely: uninstall apps with their leftovers, find data orphaned by deleted apps, and clear caches of known
-disk hogs. The design lives in `docs/superpowers/specs/`.
+Undercroft makes the data macOS apps hide under `~/Library` visible. v0.1 shows app data and its likely
+owner, data with no app found in the scanned locations, and caches of known disk hogs. Later versions
+will let ordinary users reclaim that space safely: uninstall apps with their leftovers, clean up data
+with no app found, and clear disk-hog caches. The design lives in `docs/superpowers/specs/`.
 
 ## Safety rules — non-negotiable
 

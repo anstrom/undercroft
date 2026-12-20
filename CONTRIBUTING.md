@@ -1,6 +1,7 @@
 # Contributing to Undercroft
 
-Thanks for helping. Undercroft deletes (well, trashes) files on people's Macs, so we keep a high bar for safety.
+Thanks for helping. Undercroft v0.1 only reads and reports; removal is planned for v0.2. Because
+it will remove files on people's Macs, we keep a high bar for safety from the start.
 
 ## Build and test
 
@@ -18,20 +19,34 @@ Tests use [Swift Testing](https://github.com/swiftlang/swift-testing) (`import T
 Rules are JSON files, one per disk hog, in `Sources/UndercroftCore/Rules/`. You do not need to write Swift.
 
 1. Read the format in [Sources/UndercroftCore/Rules/README.md](Sources/UndercroftCore/Rules/README.md).
-2. Add `<id>.json` with `id`, `name`, `summary`, `paths`, `safeToClear` and optionally `note`.
-3. Run `swift test`.
-4. In your PR, say where the paths come from (official docs, or what you observed) and the typical size.
+2. Add `<id>.json` with `schemaVersion` (`1`), `id` (equal to the file name), `name`, `summary`,
+   `targets`, `source` and optionally `quitApps`. Each target has a `path`, a `kind` (`cache` or
+   `reportOnly`) and optionally a `note`.
+3. Set `source` to an `https` link to vendor documentation or a reproducible observation that
+   backs the paths.
+4. Run `swift test`.
+5. In your PR, link the source and give the typical size.
 
 You can also open a "New disk-hog rule" issue if you would rather not write the JSON yourself.
 
 ## Safety bar for PRs
 
-- Removal is `FileManager.trashItem` only. Never `removeItem`.
-- Never act on a path with a component starting with `com.apple.`.
-- The CLI stays dry-run unless `--apply` is passed.
-- Rules: `safeToClear` is `true` only if the data is regenerated automatically. When unsure, use `false` and explain in `note`.
+Now (v0.1, scan-only):
+
+- No code path moves, deletes or changes user files.
+- Never list or size Apple's data: names containing `com.apple.` at a dot boundary (such as
+  `com.apple.…`, `group.com.apple.…`, `<TEAMID>.com.apple.…`) or Shortcuts' `is.workflow.…`, and
+  anything under `/System`.
+- Report what could not be read; never skip it silently.
+- Rules: a target is `cache` only if the app recreates the data on its own. When unsure, use
+  `reportOnly` and explain in `note`.
 - Prefer narrow paths over whole application folders.
 - No third-party dependencies.
+
+For removal (the v0.2 — Safe removal milestone):
+
+- Removal is `FileManager.trashItem` only. Never `removeItem`.
+- The CLI stays a dry run unless `--apply` is passed; the app always asks for confirmation.
 
 ## License
 
