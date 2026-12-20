@@ -11,13 +11,18 @@ disk hogs. The design lives in `docs/superpowers/specs/`.
 
 ## Safety rules — non-negotiable
 
-This tool deletes user data. Every change is judged against these first.
+This tool will delete user data. Every change is judged against these first.
+
+**Current stage: scan-only.** v0.1 reads and reports; no code path moves, deletes or modifies user
+files. Removal arrives with the "v0.2 — Safe removal" milestone, whose issues define the safeguards it
+must pass first. Do not add a removal path outside that milestone.
 
 - **Trash only.** Removal goes through `FileManager.trashItem`. Never call `removeItem`, `rm`, `unlink`,
   or shell out to delete anything.
 - **Preview first.** Nothing is removed without the user seeing the exact paths and sizes first. The CLI
   is a dry run unless `--apply` is passed; the app always asks for confirmation.
-- **Never touch Apple's data.** Any path with a component starting `com.apple.` is refused, as is
+- **Never touch Apple's data.** Any path component matching `com.apple.`, `group.com.apple.` or
+  `<TEAMID>.com.apple.` (case-insensitive) is skipped before sizing and refused for removal, as is
   anything under `/System`.
 - **All removal goes through `Trasher`.** It owns the guard list (outside home, `~` itself, `~/Library`
   and its top-level folders). Never bypass it, and never widen it without a test for the new case.
@@ -147,7 +152,7 @@ Every implementation gets an independent review before it is reported done — `
 
 ```
 Sources/
-  UndercroftCore/   — all logic: AppInventory, OrphanFinder, DiskUsage, Rule/RuleEvaluator, Trasher
+  UndercroftCore/   — all logic: AppInventory, LeftoverFinder, DiskUsage, Rule/RuleEvaluator
     Rules/          — bundled disk-hog rules (JSON)
   undercroft/       — CLI (thin shell over the core)
   UndercroftApp/    — SwiftUI app (thin shell over the core)
