@@ -10,6 +10,6 @@ labels: rule
 
 **Typical size**
 
-**Safe to clear?** (is it regenerated automatically, or does clearing lose user data?)
+**Cache or report only?** (`cache` if the app recreates the data on its own; `reportOnly` if it may hold something the user cares about, or you are not sure)
 
-**Source / evidence** (official docs, link, or what you observed)
+**Evidence** (a link to vendor documentation, or a reproducible observation: what you did and what you saw)

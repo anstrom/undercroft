@@ -23,7 +23,7 @@ Undercroft uses them to find and measure locations, never to change them.
 | Field           | Type   | Required | Description |
 |-----------------|--------|----------|-------------|
 | `schemaVersion` | int    | yes      | Must be `1`. Files with another version are rejected. |
-| `id`            | string | yes      | Unique, lowercase, kebab-case. Must match the file name (`<id>.json`). |
+| `id`            | string | yes      | Unique. Must equal the file name without `.json`. |
 | `name`          | string | yes      | Human-readable name shown in the UI and CLI. |
 | `summary`       | string | yes      | One sentence on what this data is. |
 | `targets`       | array  | yes      | Locations to measure; see below. |
@@ -42,13 +42,15 @@ Each target has:
 
 A rule that breaks these fails to load:
 
-- Starts with `~/`; no control characters; no empty, `.` or `..` components.
-- `*` is allowed only in the last component (for example `~/Library/Caches/x/*.tmp`). Hidden
-  entries match only when the pattern starts with `.`.
+- Starts with `~/`; printable ASCII only; no empty, `.` or `..` components.
+- `*` is the only wildcard, and it is allowed only in the last component (for example
+  `~/Library/Caches/x/*.tmp`). Hidden entries match only when the pattern starts with `.`.
+- `?`, `[`, `]` and `\` are rejected: the matcher would treat them as pattern syntax.
 - At least three components below `~`, so `~/*`, `~/Documents` and `~/Library/Caches` are
   rejected. The exception is a hidden tool folder with two components and no `*`, such as
   `~/.npm/_cacache`.
-- No component naming Apple data (`com.apple.…`, `group.com.apple.…`, `<TEAMID>.com.apple.…`).
+- No component naming Apple data: one containing `com.apple.` at a dot boundary (such as
+  `com.apple.…`, `group.com.apple.…`, `<TEAMID>.com.apple.…`) or Shortcuts' `is.workflow.…`.
 - Symbolic links are never followed, neither the location itself nor a folder on the way to it.
 - Paths are checked again when a rule is evaluated; an invalid one is reported, not scanned.
 
