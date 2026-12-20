@@ -99,6 +99,10 @@ swift test
 Run them against the **committed** state — `git status` should show no unstaged source or test changes.
 CI (`.github/workflows/ci.yml`) runs the same on `macos-latest`; a red CI means this step was skipped.
 
+Workflows pin every action to a full 40-character commit SHA with the tag in a comment
+(`uses: actions/checkout@<sha> # v7.0.1`), use `permissions: contents: read` unless a job needs more,
+and check out with `persist-credentials: false`. Renovate updates the pins.
+
 ## Pull requests
 
 - Every PR body includes `Closes #NNN` or `Fixes #NNN`; use `Mentions #NNN` when related but not closed.
