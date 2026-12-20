@@ -60,7 +60,7 @@ struct CLIReportTests {
                     #expect(output.contains(warning) == !inventoryComplete)
                     if !issues.isEmpty {
                         #expect(output.contains("Estimated total: ≥ "))
-                        #expect(output.contains("Could not read 1 location:"))
+                        #expect(output.contains("Could not fully scan 1 location:"))
                         #expect(output.contains("~/Library/Caches (list): Permission denied"))
                     }
                 }
@@ -120,9 +120,50 @@ struct CLIReportTests {
             let output = CLIReport.hogs([(rule, [])], issues: [issue], home: home)
 
             #expect(output.contains("  No matching locations."))
-            #expect(output.contains("Could not read 1 location:"))
+            #expect(output.contains("Could not fully scan 1 location:"))
             #expect(output.contains("  ~/.example (list): Permission denied"))
             #expect(output.hasSuffix("Undercroft v0.1 only reports; it does not remove anything."))
+        }
+    }
+
+    @Test func fullDiskAccessHintOnlyForPermissionErrors() throws {
+        try withTemporaryDirectory { home in
+            let roots = [home.appending(component: "Applications")]
+            let hint = "Grant Full Disk Access to your terminal app in System Settings › Privacy & Security to scan everything."
+            let library = home.appending(component: "Library")
+            let link = ScanIssue(
+                url: library.appending(path: "Preferences/com.example.a.plist"), kind: .symlinkSkipped,
+                operation: "list", message: "Symbolic link not followed.")
+            let launcher = ScanIssue(
+                url: roots[0].appending(component: "Launcher.app"), kind: .missingBundleIdentifier,
+                operation: "read-info-plist", message: "Info.plist has no CFBundleIdentifier.")
+            let broken = ScanIssue(
+                url: library.appending(path: "Caches/com.example.b"), kind: .other, operation: "size",
+                message: "The file system did not report the file's size.")
+            let denied = ScanIssue(
+                url: library.appending(component: "Containers"), kind: .permissionDenied, operation: "list",
+                message: "Permission denied")
+            let report = { (issues: [ScanIssue]) in
+                CLIReport.leftovers(
+                    LeftoverReport(items: [], issues: issues, inventoryComplete: true), searchedRoots: roots,
+                    home: home, inventoryIssues: [launcher])
+            }
+
+            let skippedOnly = report([link])
+            #expect(skippedOnly.contains("Skipped 2 items:"))
+            #expect(skippedOnly.contains("  ~/Library/Preferences/com.example.a.plist (list): Symbolic link not followed."))
+            #expect(skippedOnly.contains("  ~/Applications/Launcher.app (read-info-plist): Info.plist has no CFBundleIdentifier."))
+            #expect(!skippedOnly.contains("Could not fully scan"))
+            #expect(!skippedOnly.contains("Full Disk Access"))
+
+            let otherGap = report([link, broken])
+            #expect(otherGap.contains("Could not fully scan 1 location:"))
+            #expect(otherGap.contains("Skipped 2 items:"))
+            #expect(!otherGap.contains("Full Disk Access"))
+
+            let permission = report([broken, denied])
+            #expect(permission.contains("Could not fully scan 2 locations:"))
+            #expect(permission.contains(hint))
         }
     }
 

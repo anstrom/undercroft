@@ -127,10 +127,17 @@ public enum CLIReport {
         return (["~"] + components.dropFirst(homeComponents.count)).joined(separator: "/")
     }
 
+    /// Locations that could not be fully scanned, then skipped items, then the Full Disk Access
+    /// hint when access was refused somewhere.
     private static func issueLines(_ issues: [ScanIssue], home: URL) -> [String] {
-        guard !issues.isEmpty else { return [] }
-        return ["Could not read \(issues.count) \(issues.count == 1 ? "location" : "locations"):"] + issues.map { issue in
-            "  \(path(issue.url, home: home)) (\(issue.operation)): \(issue.message)"
-        } + ["Grant Full Disk Access to your terminal app in System Settings › Privacy & Security to scan everything."]
+        let summary = IssueSummary(issues)
+        let line = { (issue: ScanIssue) in "  \(path(issue.url, home: home)) (\(issue.operation)): \(issue.message)" }
+        var lines: [String] = []
+        if let heading = summary.gapsHeading { lines += [heading] + summary.gaps.map(line) }
+        if let heading = summary.skippedHeading { lines += [heading] + summary.skipped.map(line) }
+        if summary.suggestsFullDiskAccess {
+            lines.append("Grant Full Disk Access to your terminal app in System Settings › Privacy & Security to scan everything.")
+        }
+        return lines
     }
 }
