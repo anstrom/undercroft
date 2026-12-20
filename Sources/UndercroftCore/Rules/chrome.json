@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "chrome",
+  "name": "Google Chrome cache",
+  "summary": "Web cache of Google Chrome profiles.",
+  "targets": [
+    {
+      "path": "~/Library/Caches/Google/Chrome",
+      "kind": "cache",
+      "note": "Chrome refills the cache as pages load; browsing is slower until then. Bookmarks, history and passwords live elsewhere."
+    }
+  ],
+  "quitApps": ["com.google.Chrome"],
+  "source": "https://chromium.googlesource.com/chromium/src/+/HEAD/docs/user_data_dir.md"
+}

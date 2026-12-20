@@ -5,9 +5,10 @@ Ground rules for AI coding agents (Claude Code, Codex, …) and humans working o
 
 ## What this project is
 
-Undercroft makes the data macOS apps hide under `~/Library` visible, and lets ordinary users reclaim it
-safely: uninstall apps with their leftovers, find data orphaned by deleted apps, and clear caches of known
-disk hogs. The design lives in `docs/superpowers/specs/`.
+Undercroft makes the data macOS apps hide under `~/Library` visible. v0.1 shows app data and its likely
+owner, data with no app found in the scanned locations, and caches of known disk hogs. Later versions
+will let ordinary users reclaim that space safely: uninstall apps with their leftovers, clean up data
+with no app found, and clear disk-hog caches. The design lives in `docs/superpowers/specs/`.
 
 ## Safety rules — non-negotiable
 
@@ -135,9 +136,11 @@ Every implementation gets an independent review before it is reported done — `
 ## Rules (disk-hog definitions)
 
 - One JSON file per hog in `Sources/UndercroftCore/Rules/<id>.json`; format in that folder's README.
-- A new rule needs a source: vendor documentation or a reproducible observation, linked in the PR.
-- `safeToClear: true` only when the app fully recreates the data (caches, build products). Anything
-  holding user content (messages, projects, backups) is `false`.
+- A new rule needs a `source`: a non-empty URL to vendor documentation or a reproducible
+  observation, stored in the rule and linked in the PR.
+- Each target is `kind: cache` only when the app fully recreates the data (caches, build products).
+  Anything holding user content (messages, projects, backups, VM disks) or not certainly a pure
+  cache is `kind: reportOnly`, with the reason in `note`.
 
 ## Swift conventions
 

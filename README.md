@@ -1,28 +1,57 @@
 # Undercroft
 
-Undercroft makes the hidden data in `~/Library` visible, so you can reclaim disk space safely.
+Undercroft shows the data Mac apps keep in `~/Library`, which Finder hides. Version 0.1 only
+shows; it does not remove anything.
 
 ## Why
 
-Many Mac apps keep large amounts of data under `~/Library`, which Finder hides from ordinary users. Drag an app to the Trash and that data stays behind forever. Undercroft shows you what is down there and what it belongs to.
+Many Mac apps keep large amounts of data under `~/Library`. Drag an app to the Trash and that
+data stays behind. Undercroft shows what is down there and which app it likely belongs to.
 
-## Features
+## What v0.1 does
 
-- **Uninstall with leftovers**: remove an app together with its `~/Library` footprint.
-- **Find orphaned data**: spot `~/Library` items whose owning app is no longer installed.
-- **Clear known disk hogs**: see and clear caches of Xcode, Docker, npm, Homebrew, Slack, Chrome and more, defined as community-editable JSON rules.
-- **App and CLI**: a SwiftUI app for everyone, and a scriptable `undercroft` command-line tool.
+- **Shows app data** in `~/Library` (Application Support, Caches, Containers, Group Containers,
+  Preferences and more), with its likely owner: an installed app, the same vendor as an installed
+  app, a shared container, or a login/background item.
+- **Shows data with no app found** in the scanned locations, and leads with its total.
+- **Shows known disk hogs**: caches and data of Xcode, Docker, npm, Homebrew, Slack and Chrome,
+  defined as community-editable JSON rules, each marked as a cache or report only.
+- **Estimates sizes**, marked `≥` when part of an item could not be read.
+- **Lists what it could not read**, such as folders that need Full Disk Access, instead of
+  skipping them silently.
+- **App and CLI**: a SwiftUI app and a scriptable `undercroft` command-line tool.
 
-## Safety principles
+## What v0.1 does not see
 
-- **Preview first.** Nothing happens before you see it. The CLI is a dry run unless you pass `--apply`.
-- **Trash only.** Removal moves items to the Trash. Undercroft never permanently deletes anything.
-- **Never `com.apple.*`.** Apple's own data is never touched.
-- **Uncertain items are flagged.** If Undercroft cannot be sure an item is orphaned (for example it shares a vendor prefix with an installed app), it is marked uncertain rather than orphaned.
+- **Plain-named folders.** Only names that look like bundle identifiers (`com.vendor.App`) are
+  listed. Folders such as `~/Library/Application Support/Slack`, `Google` or `Code` are not listed
+  and not in any total, although they are often the largest.
+- **Apple's data.** Anything named for Apple (`com.apple.…`, `group.com.apple.…`, Shortcuts'
+  `is.workflow.…` and similar) is never listed. Apple-named subfolders inside an app's folder are
+  left out of its size.
+- **Exact sizes.** Hard links and APFS clones are counted once per file, so shared data can be
+  counted more than once. All sizes are estimates.
+- **Apps elsewhere.** Apps are looked for in `/Applications`, `~/Applications` and
+  `/System/Applications`, one folder level deep. An app installed anywhere else is not found, so its
+  data can show as "no app found" although the app is installed.
 
-## Status
+macOS may ask whether the app or your terminal may "access data from other apps" while
+Undercroft scans `~/Library/Containers` and `~/Library/Group Containers`. Undercroft only reads;
+declining can leave some of that data out of the results.
 
-Early development. Expect rough edges and missing features.
+## Planned (v0.2 — Safe removal)
+
+- **Uninstall with leftovers**: remove an app together with its `~/Library` data.
+- **Clean up data with no app found.**
+- **Clear known disk-hog caches.**
+
+Removal will follow these principles:
+
+- **Preview first.** Undercroft shows the exact paths and estimated sizes before anything is removed.
+- **Trash only.** Removal moves items to the Trash; nothing is deleted permanently.
+- **Never Apple's data.** Apple's own data is never listed, sized or removed.
+- **Uncertain items are flagged.** Data that only shares a vendor prefix with an installed app is
+  marked as uncertain and never selected by default.
 
 ## Build and run
 
@@ -31,9 +60,25 @@ Requires macOS 14 or later and Swift 6. There are no third-party dependencies.
 ```sh
 swift build
 swift test
-swift run undercroft --help
 swift run UndercroftApp
 ```
+
+### CLI usage
+
+```sh
+swift run undercroft leftovers
+swift run undercroft hogs
+swift run undercroft --help
+swift run undercroft --version
+```
+
+`leftovers` starts with the estimated size of data with no app found, then the total of all app
+data scanned, then each item's size, likely owner and path. `hogs` reports disk usage for known
+apps and tools and marks which locations are caches. Running `undercroft` without arguments shows
+help.
+
+If the scan reports that access was refused, grant Full Disk Access to your terminal app in
+System Settings › Privacy & Security to scan everything.
 
 ## Contributing
 
