@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "homebrew",
+  "name": "Homebrew downloads",
+  "summary": "Downloaded bottles and source archives kept by Homebrew.",
+  "targets": [
+    {
+      "path": "~/Library/Caches/Homebrew",
+      "kind": "cache",
+      "note": "Homebrew downloads packages again when needed. `brew cleanup` is the supported way to prune it. Honours HOMEBREW_CACHE, which this rule does not."
+    }
+  ],
+  "source": "https://docs.brew.sh/FAQ"
+}

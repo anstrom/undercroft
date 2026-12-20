@@ -1,34 +1,59 @@
 # Disk-hog rules
 
-Each file in this folder describes one known disk hog (an app or tool whose
-caches or data take up lots of space). One file per disk hog, named `<id>.json`.
+Each file in this folder describes one known disk hog: an app or tool whose caches or data take
+up lots of space. One file per rule, named `<id>.json`. Rules are read-only descriptions;
+Undercroft uses them to find and measure locations, never to change them.
 
 ## Format
 
 ```json
 {
+  "schemaVersion": 1,
   "id": "npm",
   "name": "npm cache",
-  "summary": "Downloaded package tarballs and metadata cached by npm.",
-  "paths": ["~/.npm/_cacache"],
-  "safeToClear": true,
-  "note": "Optional. Anything the user should know before clearing."
+  "summary": "Package tarballs and metadata cached by npm.",
+  "targets": [
+    { "path": "~/.npm/_cacache", "kind": "cache", "note": "Optional context." }
+  ],
+  "quitApps": ["com.example.App"],
+  "source": "https://docs.npmjs.com/cli/v10/commands/npm-cache"
 }
 ```
 
-| Field         | Type            | Required | Description |
-|---------------|-----------------|----------|-------------|
-| `id`          | string          | yes      | Unique, lowercase, kebab-case. Must match the file name (`<id>.json`). |
-| `name`        | string          | yes      | Human-readable name shown in the UI and CLI. |
-| `summary`     | string          | yes      | One sentence on what this data is. |
-| `paths`       | array of string | yes      | Locations to measure and clear. Each must start with `~/`. `*` is allowed only in the last path component (for example `~/Library/Caches/Google/Chrome/*`). |
-| `safeToClear` | bool            | yes      | `true` only if the data is regenerated automatically and clearing it loses nothing the user cares about. |
-| `note`        | string          | no       | Extra context, such as what gets rebuilt or slowed down after clearing. |
+| Field           | Type   | Required | Description |
+|-----------------|--------|----------|-------------|
+| `schemaVersion` | int    | yes      | Must be `1`. Files with another version are rejected. |
+| `id`            | string | yes      | Unique, lowercase, kebab-case. Must match the file name (`<id>.json`). |
+| `name`          | string | yes      | Human-readable name shown in the UI and CLI. |
+| `summary`       | string | yes      | One sentence on what this data is. |
+| `targets`       | array  | yes      | Locations to measure; see below. |
+| `quitApps`      | array of string | no | Bundle identifiers of apps to quit before touching the data. |
+| `source`        | string | yes      | Absolute `https` URL (with a host) of vendor documentation or a reproducible observation that backs the locations. |
+
+Each target has:
+
+| Field  | Type   | Required | Description |
+|--------|--------|----------|-------------|
+| `path` | string | yes      | Location starting with `~/`. |
+| `kind` | string | yes      | `cache`: the app recreates the data on its own (caches, build products). `reportOnly`: shown for information only because it may hold something the user cares about (messages, projects, backups, VM disks, build logs and test results). |
+| `note` | string | no       | Extra context, such as what is rebuilt after clearing, or why a target is `reportOnly`. |
+
+## Path rules
+
+A rule that breaks these fails to load:
+
+- Starts with `~/`; no control characters; no empty, `.` or `..` components.
+- `*` is allowed only in the last component (for example `~/Library/Caches/x/*.tmp`). Hidden
+  entries match only when the pattern starts with `.`.
+- At least three components below `~`, so `~/*`, `~/Documents` and `~/Library/Caches` are
+  rejected. The exception is a hidden tool folder with two components and no `*`, such as
+  `~/.npm/_cacache`.
+- No component naming Apple data (`com.apple.…`, `group.com.apple.…`, `<TEAMID>.com.apple.…`).
+- Symbolic links are never followed, neither the location itself nor a folder on the way to it.
+- Paths are checked again when a rule is evaluated; an invalid one is reported, not scanned.
 
 ## Rules of the road
 
-- Never list a path with a component starting with `com.apple.`; Undercroft
-  refuses to act on those.
 - Prefer narrow paths over whole application folders.
-- If you are not sure it is safe, set `safeToClear` to `false` and explain in `note`.
-- Removal always moves items to the Trash; nothing is permanently deleted.
+- If you are not sure a path is a pure cache, make it `reportOnly` and explain in `note`.
+- Cite the source in the PR that adds or changes a rule.

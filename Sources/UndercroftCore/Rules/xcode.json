@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "xcode",
+  "name": "Xcode",
+  "summary": "Build products, archives, device symbols and simulators created by Xcode.",
+  "targets": [
+    {
+      "path": "~/Library/Developer/Xcode/DerivedData",
+      "kind": "reportOnly",
+      "note": "Mostly rebuildable indexes and intermediate build products, but also build logs and test results with attachments that rebuilding cannot restore. Use Xcode's own Delete Derived Data (Settings > Locations) to clear it."
+    },
+    {
+      "path": "~/Library/Developer/Xcode/Archives",
+      "kind": "reportOnly",
+      "note": "Archived app builds, usually kept to submit or symbolicate crash reports. Cannot be recreated if the source has changed."
+    },
+    {
+      "path": "~/Library/Developer/Xcode/iOS DeviceSupport",
+      "kind": "reportOnly",
+      "note": "Debug symbols copied from connected devices; Xcode copies them again on the next connection, which takes a while."
+    },
+    {
+      "path": "~/Library/Developer/CoreSimulator/Devices",
+      "kind": "reportOnly",
+      "note": "Simulator devices including the apps and data installed on them. Manage with `xcrun simctl`."
+    }
+  ],
+  "quitApps": ["com.apple.dt.Xcode"],
+  "source": "https://help.apple.com/xcode/mac/current/en.lproj/deva52afe8a4.html"
+}

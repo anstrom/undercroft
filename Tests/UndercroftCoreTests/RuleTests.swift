@@ -22,6 +22,27 @@ import Testing
         return result
     }
 
+    @Test func loadsBundledRules() throws {
+        let rules = try RuleSet.bundled()
+        #expect(rules.count == 6)
+        #expect(Set(rules.map(\.id)).count == 6)
+        #expect(rules.map(\.id) == rules.map(\.id).sorted())
+        for rule in rules {
+            #expect(rule.schemaVersion == RuleSet.currentVersion)
+            #expect(!rule.targets.isEmpty)
+            #expect(URL(string: rule.source)?.scheme == "https")
+            for target in rule.targets {
+                #expect(RuleSet.validate(path: target.path))
+            }
+        }
+        let xcode = try #require(rules.first { $0.id == "xcode" })
+        #expect(xcode.targets.contains { $0.path.hasSuffix("DerivedData") && $0.kind == .reportOnly })
+        #expect(xcode.targets.contains { $0.path.hasSuffix("Archives") && $0.kind == .reportOnly })
+        let docker = try #require(rules.first { $0.id == "docker" })
+        #expect(!docker.targets.isEmpty)
+        #expect(docker.targets.allSatisfy { $0.kind == .reportOnly })
+    }
+
     @Test func loadsValidRuleFile() throws {
         let rules = try loadRule(ruleJSON())
         #expect(rules.map(\.id) == ["demo"])

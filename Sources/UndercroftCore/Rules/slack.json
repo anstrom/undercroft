@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "slack",
+  "name": "Slack",
+  "summary": "Web cache of the Slack desktop app, in both the direct-download and Mac App Store variants.",
+  "targets": [
+    {
+      "path": "~/Library/Application Support/Slack/Cache",
+      "kind": "cache",
+      "note": "Direct-download app. Slack reloads this from the network."
+    },
+    {
+      "path": "~/Library/Application Support/Slack/Service Worker/CacheStorage",
+      "kind": "cache",
+      "note": "Direct-download app. Slack reloads this from the network."
+    },
+    {
+      "path": "~/Library/Containers/com.tinyspeck.slackmacgap/Data/Library/Application Support/Slack/Cache",
+      "kind": "cache",
+      "note": "Mac App Store app. Slack reloads this from the network."
+    },
+    {
+      "path": "~/Library/Containers/com.tinyspeck.slackmacgap/Data/Library/Application Support/Slack/Service Worker/CacheStorage",
+      "kind": "cache",
+      "note": "Mac App Store app. Slack reloads this from the network."
+    }
+  ],
+  "quitApps": ["com.tinyspeck.slackmacgap"],
+  "source": "https://slack.com/help/articles/360048367814-Update-the-Slack-desktop-app"
+}

@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "npm",
+  "name": "npm cache",
+  "summary": "Package tarballs and metadata cached by npm.",
+  "targets": [
+    {
+      "path": "~/.npm/_cacache",
+      "kind": "cache",
+      "note": "npm downloads packages again when needed. Honours a custom `cache` setting, which this rule does not."
+    }
+  ],
+  "source": "https://docs.npmjs.com/cli/v10/commands/npm-cache"
+}

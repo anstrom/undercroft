@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "docker",
+  "name": "Docker Desktop",
+  "summary": "The virtual machine disk of Docker Desktop, which holds all images, containers and volumes.",
+  "targets": [
+    {
+      "path": "~/Library/Containers/com.docker.docker/Data/vms",
+      "kind": "reportOnly",
+      "note": "Holds images, containers and volumes, including database contents. Reclaim space with Docker's own tools (`docker system prune`), not by removing these files."
+    }
+  ],
+  "quitApps": ["com.docker.docker"],
+  "source": "https://docs.docker.com/desktop/settings-and-maintenance/backup-and-restore/"
+}
