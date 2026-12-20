@@ -214,6 +214,7 @@ import Testing
             #expect(matches.isEmpty)
             let issue = try #require(issues.onlyElement)
             #expect(issue.operation == "list")
+            #expect(issue.kind == .permissionDenied)
             #expect(plainPath(issue.url) == plainPath(dir))
         }
     }
@@ -231,6 +232,7 @@ import Testing
             let issue = try #require(issues.onlyElement)
             #expect(issue.operation == "list")
             #expect(issue.message == "Symbolic link not followed.")
+            #expect(issue.kind == .symlinkSkipped)
             #expect(issue.url.lastPathComponent == "link.tmp")
         }
     }
@@ -246,6 +248,7 @@ import Testing
             let (matches, issues) = RuleEvaluator(home: home).matches(rule([("~/Library/Caches/Homebrew", .cache)]))
             #expect(matches.isEmpty)
             #expect(issues.onlyElement?.message == "Symbolic link not followed.")
+            #expect(issues.onlyElement?.kind == .symlinkSkipped)
         }
     }
 

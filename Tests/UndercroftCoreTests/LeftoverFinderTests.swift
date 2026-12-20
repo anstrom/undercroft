@@ -198,6 +198,7 @@ import Testing
             #expect(item.size.bytes < 500_000)
             #expect(Set(report.issues.map { plainPath($0.url) }) == Set([linkedPlist, linkedFolder].map(plainPath)))
             #expect(report.issues.allSatisfy { $0.operation == "list" && $0.message == "Symbolic link not followed." })
+            #expect(report.issues.allSatisfy { $0.kind == .symlinkSkipped && !$0.leavesGap })
         }
     }
 
@@ -227,6 +228,7 @@ import Testing
                 let issue = try #require(report.issues.onlyElement)
                 #expect(issue.url == candidate)
                 #expect(issue.operation == "protected-root")
+                #expect(issue.kind == .other)
                 #expect(!issue.message.isEmpty)
             }
         }
@@ -248,18 +250,39 @@ import Testing
             #expect(plainPath(issue.url) == plainPath(caches))
             #expect(issue.operation == "list")
             #expect(issue.message.localizedCaseInsensitiveContains("symbolic link"))
+            // A whole scanned folder is missing from the results, so this is a gap, not a skipped item.
+            #expect(issue.kind == .other)
         }
     }
 
     @Test func inventoryIssuesMarkIncomplete() throws {
         try withTemporaryDirectory { root in
             let inventory = InventoryResult(apps: [], issues: [
-                ScanIssue(url: root.appending(component: "Applications"), operation: "list", message: "denied"),
+                ScanIssue(
+                    url: root.appending(component: "Applications"), kind: .permissionDenied, operation: "list",
+                    message: "denied"),
             ])
 
             let report = LeftoverFinder(libraryRoot: root, inventory: inventory).scan()
 
             #expect(report.inventoryComplete == false)
+        }
+    }
+
+    @Test func skippedAppsDoNotMarkInventoryIncomplete() throws {
+        try withTemporaryDirectory { root in
+            let inventory = InventoryResult(apps: [], issues: [
+                ScanIssue(
+                    url: root.appending(component: "Launcher.app"), kind: .missingBundleIdentifier,
+                    operation: "read-info-plist", message: "Info.plist has no CFBundleIdentifier."),
+                ScanIssue(
+                    url: root.appending(component: "Gone.app"), kind: .symlinkSkipped, operation: "resolve-link",
+                    message: "Symbolic link does not point to an app bundle."),
+            ])
+
+            let report = LeftoverFinder(libraryRoot: root, inventory: inventory).scan()
+
+            #expect(report.inventoryComplete)
         }
     }
 
@@ -279,6 +302,7 @@ import Testing
             let issue = try #require(report.issues.onlyElement)
             #expect(plainPath(issue.url) == plainPath(containers))
             #expect(issue.operation == "list")
+            #expect(issue.kind == .permissionDenied)
             #expect(!issue.message.isEmpty)
         }
     }
@@ -299,6 +323,7 @@ import Testing
             #expect(listed.size.complete == false)
             #expect(report.issues.map { plainPath($0.url) } == [plainPath(locked)])
             #expect(report.issues.map(\.operation) == ["size"])
+            #expect(report.issues.map(\.kind) == [.permissionDenied])
         }
     }
 }

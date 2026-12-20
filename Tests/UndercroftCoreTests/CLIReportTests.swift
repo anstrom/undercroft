@@ -44,7 +44,7 @@ struct CLIReportTests {
                 candidateID: "com.example.large", ownership: .noAppFound,
                 size: SizeEstimate(bytes: 4_096, complete: true))
             let roots = [home.appending(component: "Applications")]
-            let issue = ScanIssue(url: cache, operation: "list", message: "Permission denied")
+            let issue = ScanIssue(url: cache, kind: .permissionDenied, operation: "list", message: "Permission denied")
             let hint = "Grant Full Disk Access to your terminal app in System Settings › Privacy & Security to scan everything."
             let warning = "The app list is incomplete, so \"no app found\" may be wrong."
 
@@ -67,11 +67,18 @@ struct CLIReportTests {
             }
 
             let report = LeftoverReport(items: [small], issues: [], inventoryComplete: false)
-            let inventoryIssue = ScanIssue(url: roots[0], operation: "list", message: "Permission denied")
+            let inventoryIssue = ScanIssue(
+                url: roots[0], kind: .permissionDenied, operation: "list", message: "Permission denied")
             let output = CLIReport.leftovers(report, searchedRoots: roots, home: home, inventoryIssues: [inventoryIssue])
             #expect(output.contains("~/Applications (list): Permission denied"))
             #expect(output.contains(hint))
             #expect(!output.contains("Estimated total: ≥ "))
+
+            let link = ScanIssue(
+                url: cache.appending(component: "com.example.link"), kind: .symlinkSkipped, operation: "list",
+                message: "Symbolic link not followed.")
+            let linked = LeftoverReport(items: [small], issues: [link], inventoryComplete: true)
+            #expect(!CLIReport.leftovers(linked, searchedRoots: roots, home: home).contains("≥"))
         }
     }
 
@@ -106,7 +113,9 @@ struct CLIReportTests {
             let rule = Rule(
                 schemaVersion: 1, id: "example", name: "Example", summary: "Caches.",
                 targets: [target], quitApps: nil, source: "https://example.com/data")
-            let issue = ScanIssue(url: home.appending(component: ".example"), operation: "list", message: "Permission denied")
+            let issue = ScanIssue(
+                url: home.appending(component: ".example"), kind: .permissionDenied, operation: "list",
+                message: "Permission denied")
 
             let output = CLIReport.hogs([(rule, [])], issues: [issue], home: home)
 

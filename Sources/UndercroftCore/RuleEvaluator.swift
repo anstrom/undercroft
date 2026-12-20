@@ -32,7 +32,8 @@ public struct RuleEvaluator: Sendable {
         let resolvedHome = home.resolvingSymlinksInPath().standardizedFileURL
         for target in rule.targets {
             guard RuleSet.validate(path: target.path) else {
-                issues.append(ScanIssue(url: home, operation: "validate", message: "Invalid rule path: \(target.path)"))
+                issues.append(ScanIssue(
+                    url: home, kind: .other, operation: "validate", message: "Invalid rule path: \(target.path)"))
                 continue
             }
             let (urls, targetIssues) = resolve(target.path, resolvedHome: resolvedHome)
@@ -77,7 +78,8 @@ public struct RuleEvaluator: Sendable {
         // Check where the parent really is before listing it.
         let resolvedParent = parent.resolvingSymlinksInPath().standardizedFileURL
         guard isAllowed(resolvedParent, resolvedHome: resolvedHome, allowHome: true) else {
-            return ([], [ScanIssue(url: parent, operation: "list", message: "Folder is protected or outside the home folder.")])
+            return ([], [ScanIssue(
+                url: parent, kind: .other, operation: "list", message: "Folder is protected or outside the home folder.")])
         }
         let names: [String]
         do {
@@ -85,7 +87,8 @@ public struct RuleEvaluator: Sendable {
         } catch let error as CocoaError where error.code == .fileReadNoSuchFile || error.code == .fileNoSuchFile {
             return ([], [])
         } catch {
-            return ([], [ScanIssue(url: parent, operation: "list", message: error.localizedDescription)])
+            return ([], [ScanIssue(
+                url: parent, kind: ScanIssue.kind(of: error), operation: "list", message: error.localizedDescription)])
         }
         var urls: [URL] = []
         var issues: [ScanIssue] = []
@@ -112,13 +115,14 @@ public struct RuleEvaluator: Sendable {
         guard lstat(path, &info) == 0 else {
             let code = errno
             if code == ENOENT || code == ENOTDIR { return .missing }
-            return .failed(ScanIssue(url: url, operation: "list", message: String(cString: strerror(code))))
+            return .failed(ScanIssue(
+                url: url, kind: ScanIssue.kind(ofErrno: code), operation: "list", message: String(cString: strerror(code))))
         }
         return info.st_mode & S_IFMT == S_IFLNK ? .link : .directoryOrFile
     }
 
     private func linkIssue(_ url: URL) -> ScanIssue {
-        ScanIssue(url: url, operation: "list", message: "Symbolic link not followed.")
+        ScanIssue(url: url, kind: .symlinkSkipped, operation: "list", message: "Symbolic link not followed.")
     }
 
     /// `url` if it exists and is not a symbolic link, else nothing (and an issue where it matters).

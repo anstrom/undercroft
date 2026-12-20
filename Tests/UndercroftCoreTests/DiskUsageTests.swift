@@ -174,6 +174,7 @@ import Testing
             let issue = try #require(issues.onlyElement)
             #expect(plainPath(issue.url) == plainPath(locked))
             #expect(issue.operation == "size")
+            #expect(issue.kind == .permissionDenied)
             #expect(!issue.message.isEmpty)
         }
     }

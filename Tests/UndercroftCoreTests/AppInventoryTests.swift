@@ -84,7 +84,9 @@ import Testing
             let issue = try #require(result.issues.onlyElement)
             #expect(issue.url == unreadable)
             #expect(issue.operation == "list")
+            #expect(issue.kind == .permissionDenied)
             #expect(!issue.message.isEmpty)
+            #expect(!result.isComplete)
 
             let parentResult = AppInventory.scan(directories: [root])
             #expect(parentResult.apps.map(\.url) == [app])
@@ -121,6 +123,8 @@ import Testing
             #expect(app.bundleID == "com.example.foo")
             #expect(app.url == link)
             #expect(result.issues.map(\.url) == [broken])
+            #expect(result.issues.map(\.kind) == [.symlinkSkipped])
+            #expect(result.isComplete)
         }
     }
 
@@ -138,6 +142,22 @@ import Testing
             #expect(result.issues.count == 2)
             #expect(Set(result.issues.map(\.url)) == Set([missing, noIdentifier]))
             #expect(result.issues.allSatisfy { $0.operation == "read-info-plist" && !$0.message.isEmpty })
+            #expect(result.issues.first { $0.url == missing }?.kind == .other)
+            #expect(result.issues.first { $0.url == noIdentifier }?.kind == .missingBundleIdentifier)
+            #expect(!result.isComplete)
+        }
+    }
+
+    /// An app without a bundle identifier cannot own identifier-named data, so the app list is
+    /// still complete enough to say "no app found".
+    @Test func appWithoutIdentifierLeavesInventoryComplete() throws {
+        try withTemporaryDirectory { root in
+            try writeApp(at: root.appending(component: "Launcher.app"), bundleID: nil)
+
+            let result = AppInventory.scan(directories: [root])
+
+            #expect(result.issues.map(\.kind) == [.missingBundleIdentifier])
+            #expect(result.isComplete)
         }
     }
 
@@ -163,6 +183,55 @@ import Testing
                 InstalledApp(bundleID: "com.example.wrapper-only", name: "WrapperOnly", url: wrapperOnly),
             ])
             #expect(result.issues.isEmpty)
+        }
+    }
+
+    /// A linked app whose target cannot be read is a permission gap, not a harmless skipped link.
+    @Test(.disabled(if: geteuid() == 0, "Root can read directories with permissions 000."))
+    func unreadableLinkedAppIsPermissionGap() throws {
+        try withTemporaryDirectory { root in
+            let privateDir = root.appending(component: "Private", directoryHint: .isDirectory)
+            try writeApp(at: privateDir.appending(component: "Real.app"), bundleID: "com.example.real")
+            let apps = root.appending(component: "Applications", directoryHint: .isDirectory)
+            try FileManager.default.createDirectory(at: apps, withIntermediateDirectories: false)
+            let link = apps.appending(component: "Linked.app")
+            try FileManager.default.createSymbolicLink(
+                at: link, withDestinationURL: privateDir.appending(component: "Real.app"))
+            try setPermissions(0o000, of: privateDir)
+            defer { try? setPermissions(0o755, of: privateDir) }
+
+            let result = AppInventory.scan(directories: [apps])
+
+            #expect(result.apps.isEmpty)
+            let issue = try #require(result.issues.onlyElement)
+            #expect(issue.url == link)
+            #expect(issue.kind == .permissionDenied)
+            #expect(!result.isComplete)
+        }
+    }
+
+    /// An iOS wrapper that cannot be read reports the permission error, not a missing Mac Info.plist.
+    @Test(.disabled(if: geteuid() == 0, "Root can read directories with permissions 000."))
+    func unreadableWrapperIsPermissionGap() throws {
+        try withTemporaryDirectory { root in
+            let app = root.appending(component: "Wrapped.app", directoryHint: .isDirectory)
+            let wrapper = app.appending(component: "Wrapper", directoryHint: .isDirectory)
+            try writeInfoPlist(
+                in: wrapper.appending(component: "Real.app", directoryHint: .isDirectory),
+                bundleID: "com.example.wrapped")
+            try FileManager.default.createSymbolicLink(
+                atPath: app.appending(component: "WrappedBundle").path(percentEncoded: false),
+                withDestinationPath: "Wrapper/Real.app")
+            try setPermissions(0o000, of: wrapper)
+            defer { try? setPermissions(0o755, of: wrapper) }
+
+            let result = AppInventory.scan(directories: [root])
+
+            #expect(result.apps.isEmpty)
+            let issue = try #require(result.issues.onlyElement)
+            #expect(issue.url == app)
+            #expect(issue.kind == .permissionDenied)
+            #expect(!result.isComplete)
         }
     }
 }

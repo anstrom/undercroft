@@ -66,7 +66,7 @@ public enum CLIReport {
             "\(size(item.size))\t\(label(for: item.ownership))\t\(path(item.url, home: home))"
         }
         var sizes = items.map(\.size)
-        if !report.issues.isEmpty {
+        if report.issues.contains(where: \.leavesGap) {
             sizes.append(SizeEstimate(bytes: 0, complete: false))
         }
         lines.append("Estimated total: \(total(sizes))")

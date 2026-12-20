@@ -24,7 +24,7 @@ public struct LeftoverReport: Sendable {
     public let items: [LibraryItem]
     /// Folders and items that could not be listed or fully sized.
     public let issues: [ScanIssue]
-    /// `false` when the app inventory had issues, so `noAppFound` may be wrong.
+    /// `false` when part of the app inventory could not be read, so `noAppFound` may be wrong.
     public let inventoryComplete: Bool
 
     public init(items: [LibraryItem], issues: [ScanIssue], inventoryComplete: Bool) {
@@ -100,11 +100,11 @@ public struct LeftoverFinder: Sendable {
     }
 
     public func scan() -> LeftoverReport {
-        let inventoryComplete = inventory.issues.isEmpty
+        let inventoryComplete = inventory.isComplete
         // Check the root as given and with links resolved, so a link cannot lead into Apple data.
         if AppleData.isProtected(path: libraryRoot) || AppleData.isProtected(path: libraryRoot.resolvingSymlinksInPath()) {
             let issue = ScanIssue(
-                url: libraryRoot, operation: "protected-root",
+                url: libraryRoot, kind: .other, operation: "protected-root",
                 message: "The folder is Apple system data or lies inside it, so it was not scanned.")
             return LeftoverReport(items: [], issues: [issue], inventoryComplete: inventoryComplete)
         }
@@ -114,8 +114,9 @@ public struct LeftoverFinder: Sendable {
             // No trailing slash: a path ending in "/" would resolve a symbolic link.
             let directory = libraryRoot.appending(component: folder, directoryHint: .notDirectory)
             if (try? directory.resourceValues(forKeys: [.isSymbolicLinkKey]))?.isSymbolicLink == true {
+                // A whole scanned folder is left out, so this is a gap rather than a skipped item.
                 issues.append(ScanIssue(
-                    url: directory, operation: "list",
+                    url: directory, kind: .other, operation: "list",
                     message: "The folder is a symbolic link, which is not followed."))
                 continue
             }
@@ -126,7 +127,8 @@ public struct LeftoverFinder: Sendable {
             } catch let error as CocoaError where error.code == .fileReadNoSuchFile || error.code == .fileNoSuchFile {
                 continue
             } catch {
-                issues.append(ScanIssue(url: directory, operation: "list", message: error.localizedDescription))
+                issues.append(ScanIssue(
+                    url: directory, kind: ScanIssue.kind(of: error), operation: "list", message: error.localizedDescription))
                 continue
             }
             for entry in entries {
@@ -138,11 +140,13 @@ public struct LeftoverFinder: Sendable {
                 do {
                     kind = try entry.resourceValues(forKeys: [.isDirectoryKey, .isRegularFileKey, .isSymbolicLinkKey])
                 } catch {
-                    issues.append(ScanIssue(url: entry, operation: "list", message: error.localizedDescription))
+                    issues.append(ScanIssue(
+                        url: entry, kind: ScanIssue.kind(of: error), operation: "list", message: error.localizedDescription))
                     continue
                 }
                 if kind.isSymbolicLink == true {
-                    issues.append(ScanIssue(url: entry, operation: "list", message: "Symbolic link not followed."))
+                    issues.append(ScanIssue(
+                        url: entry, kind: .symlinkSkipped, operation: "list", message: "Symbolic link not followed."))
                     continue
                 }
                 guard Self.isCandidateKind(

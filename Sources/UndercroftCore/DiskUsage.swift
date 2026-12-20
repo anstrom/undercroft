@@ -42,7 +42,7 @@ public enum DiskUsage {
         do {
             values = try url.resourceValues(forKeys: Set(keys))
         } catch {
-            issues.append(ScanIssue(url: url, operation: "size", message: error.localizedDescription))
+            issues.append(ScanIssue(url: url, kind: ScanIssue.kind(of: error), operation: "size", message: error.localizedDescription))
             return (SizeEstimate(bytes: 0, complete: false), issues)
         }
         if values.isSymbolicLink == true {
@@ -63,11 +63,13 @@ public enum DiskUsage {
             at: url, includingPropertiesForKeys: keys, options: [],
             errorHandler: { failedURL, error in
                 enumeratorIssues.issues.append(
-                    ScanIssue(url: failedURL, operation: "size", message: error.localizedDescription))
+                    ScanIssue(
+                        url: failedURL, kind: ScanIssue.kind(of: error), operation: "size",
+                        message: error.localizedDescription))
                 return true
             })
         guard let enumerator else {
-            issues.append(ScanIssue(url: url, operation: "size", message: "The folder could not be opened."))
+            issues.append(ScanIssue(url: url, kind: .other, operation: "size", message: "The folder could not be opened."))
             return (SizeEstimate(bytes: 0, complete: false), issues)
         }
         for case let child as URL in enumerator {
@@ -86,7 +88,8 @@ public enum DiskUsage {
                     complete = false
                 }
             } catch {
-                issues.append(ScanIssue(url: child, operation: "size", message: error.localizedDescription))
+                issues.append(ScanIssue(
+                    url: child, kind: ScanIssue.kind(of: error), operation: "size", message: error.localizedDescription))
                 complete = false
             }
         }
@@ -106,7 +109,8 @@ extension DiskUsage {
         if let size = totalAllocated ?? allocated {
             return (Int64(size), nil)
         }
-        return (0, ScanIssue(url: url, operation: "size", message: "The file system did not report the file's size."))
+        return (0, ScanIssue(
+            url: url, kind: .other, operation: "size", message: "The file system did not report the file's size."))
     }
 }
 

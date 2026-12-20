@@ -66,10 +66,19 @@ struct LeftoverGroupingTests {
         let clean = LeftoverReport(items: items, issues: [], inventoryComplete: true)
         let partial = LeftoverReport(
             items: items,
-            issues: [ScanIssue(url: URL(filePath: "/fixture/Library/Containers"), operation: "list", message: "denied")],
+            issues: [ScanIssue(
+                url: URL(filePath: "/fixture/Library/Containers"), kind: .permissionDenied, operation: "list",
+                message: "denied")],
+            inventoryComplete: true)
+        let skippedLink = LeftoverReport(
+            items: items,
+            issues: [ScanIssue(
+                url: URL(filePath: "/fixture/Library/Preferences/com.x.a.plist"), kind: .symlinkSkipped,
+                operation: "list", message: "Symbolic link not followed.")],
             inventoryComplete: true)
         let formatted = ByteCountFormatter.string(fromByteCount: 4_096, countStyle: .file)
         #expect(LeftoverGrouping.total(of: clean) == formatted)
         #expect(LeftoverGrouping.total(of: partial) == "≥ \(formatted)")
+        #expect(LeftoverGrouping.total(of: skippedLink) == formatted)
     }
 }

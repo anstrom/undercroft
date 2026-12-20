@@ -49,9 +49,10 @@ public enum LeftoverGrouping {
     }
 
     /// The report's estimated total; `≥` when an item or folder could not be fully read.
+    /// Skipped symbolic links are not a gap.
     public static func total(of report: LeftoverReport) -> String {
         var sizes = report.items.map(\.size)
-        if !report.issues.isEmpty {
+        if report.issues.contains(where: \.leavesGap) {
             sizes.append(SizeEstimate(bytes: 0, complete: false))
         }
         return CLIReport.total(sizes)
