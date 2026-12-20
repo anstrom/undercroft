@@ -61,6 +61,25 @@ struct LeftoverGroupingTests {
         #expect(group.total.hasPrefix("≥ "))
     }
 
+    @Test func noAppFoundTotalCountsOnlyThoseItems() {
+        let items = [
+            item("com.x.gone", .noAppFound, bytes: 4_096),
+            item("com.y.app", .matched(bundleID: "com.y.app"), bytes: 1_000_000),
+            item("com.y.other", .relatedVendor("com.y"), bytes: 2_000),
+        ]
+        let formatted = ByteCountFormatter.string(fromByteCount: 4_096, countStyle: .file)
+        let clean = LeftoverReport(items: items, issues: [], inventoryComplete: true)
+        let partial = LeftoverReport(
+            items: items,
+            issues: [ScanIssue(
+                url: URL(filePath: "/fixture/Library/Containers"), kind: .permissionDenied, operation: "list",
+                message: "denied")],
+            inventoryComplete: true)
+        #expect(LeftoverGrouping.noAppFoundTotal(of: clean) == formatted)
+        // An unreadable folder may hide more data with no app found.
+        #expect(LeftoverGrouping.noAppFoundTotal(of: partial) == "≥ \(formatted)")
+    }
+
     @Test func reportTotalIsIncompleteWhenTheScanHadIssues() {
         let items = [item("com.x.a", .noAppFound, bytes: 4_096)]
         let clean = LeftoverReport(items: items, issues: [], inventoryComplete: true)

@@ -48,10 +48,20 @@ public enum LeftoverGrouping {
         }
     }
 
-    /// The report's estimated total; `≥` when an item or folder could not be fully read.
-    /// Skipped symbolic links are not a gap.
+    /// The estimated total of all app data in the report, including data of installed apps;
+    /// `≥` when an item or folder could not be fully read. Skipped symbolic links are not a gap.
     public static func total(of report: LeftoverReport) -> String {
-        var sizes = report.items.map(\.size)
+        total(report.items, in: report)
+    }
+
+    /// The estimated total of the items with no app found; `≥` when an item or folder could not be
+    /// fully read, since an unreadable folder may hide more of them.
+    public static func noAppFoundTotal(of report: LeftoverReport) -> String {
+        total(report.items.filter { category(of: $0.ownership) == .noAppFound }, in: report)
+    }
+
+    private static func total(_ items: [LibraryItem], in report: LeftoverReport) -> String {
+        var sizes = items.map(\.size)
         if report.issues.contains(where: \.leavesGap) {
             sizes.append(SizeEstimate(bytes: 0, complete: false))
         }

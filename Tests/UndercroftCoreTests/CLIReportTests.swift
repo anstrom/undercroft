@@ -52,14 +52,15 @@ struct CLIReportTests {
                 for issues in [[], [issue]] {
                     let report = LeftoverReport(items: [small, large], issues: issues, inventoryComplete: inventoryComplete)
                     let output = CLIReport.leftovers(report, searchedRoots: roots, home: home)
-                    let rows = output.split(separator: "\n")
+                    let rows = output.split(separator: "\n").filter { $0.contains("\t") }
                     #expect(rows[0].contains("no app found in scanned locations\t~/Library/Caches/com.example.large"))
                     #expect(rows[1].contains("shared container\t~/Library/Caches/com.example.small"))
                     #expect(output.contains("Searched for apps in: ~/Applications"))
                     #expect(output.contains(hint) == !issues.isEmpty)
                     #expect(output.contains(warning) == !inventoryComplete)
                     if !issues.isEmpty {
-                        #expect(output.contains("Estimated total: ≥ "))
+                        #expect(output.contains("No app found: ≥ "))
+                        #expect(output.contains("All app data scanned: ≥ "))
                         #expect(output.contains("Could not fully scan 1 location:"))
                         #expect(output.contains("~/Library/Caches (list): Permission denied"))
                     }
@@ -72,13 +73,38 @@ struct CLIReportTests {
             let output = CLIReport.leftovers(report, searchedRoots: roots, home: home, inventoryIssues: [inventoryIssue])
             #expect(output.contains("~/Applications (list): Permission denied"))
             #expect(output.contains(hint))
-            #expect(!output.contains("Estimated total: ≥ "))
+            #expect(!output.contains("All app data scanned: ≥"))
 
             let link = ScanIssue(
                 url: cache.appending(component: "com.example.link"), kind: .symlinkSkipped, operation: "list",
                 message: "Symbolic link not followed.")
             let linked = LeftoverReport(items: [small], issues: [link], inventoryComplete: true)
-            #expect(!CLIReport.leftovers(linked, searchedRoots: roots, home: home).contains("≥"))
+            #expect(!CLIReport.leftovers(linked, searchedRoots: roots, home: home).contains("All app data scanned: ≥"))
+        }
+    }
+
+    @Test func leftoversLeadWithTheNoAppFoundTotal() throws {
+        try withTemporaryDirectory { home in
+            let cache = home.appending(component: "Library").appending(component: "Caches")
+            let item = { (name: String, ownership: Ownership, bytes: Int64) in
+                LibraryItem(
+                    url: cache.appending(component: name), folder: "Caches", candidateID: name,
+                    ownership: ownership, size: SizeEstimate(bytes: bytes, complete: true))
+            }
+            let items = [
+                item("com.example.installed", .matched(bundleID: "com.example.installed"), 1_000_000),
+                item("com.example.gone", .noAppFound, 4_000),
+                item("com.example.vendor", .relatedVendor("com.example"), 2_000),
+            ]
+            let report = LeftoverReport(items: items, issues: [], inventoryComplete: true)
+            let format = { (bytes: Int64) in ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file) }
+
+            let lines = CLIReport.leftovers(report, searchedRoots: [], home: home).split(separator: "\n").map(String.init)
+
+            #expect(lines[0] == "No app found: \(format(4_000))")
+            #expect(lines[1] == "All app data scanned: \(format(1_006_000)), including data of installed apps")
+            #expect(lines[2] == "Sizes are estimates; ≥ means part could not be read.")
+            #expect(lines.last == "Undercroft v0.1 only reports; it does not remove anything.")
         }
     }
 

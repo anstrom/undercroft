@@ -13,7 +13,7 @@ public enum CLIReport {
     public static let help = """
         \(usage)
 
-          leftovers   Report app data in ~/Library and its likely ownership.
+          leftovers   Report app data in ~/Library, its likely owner, and what has no app.
           hogs        Report disk usage for known apps and tools.
           --help, -h  Show this help.
           --version   Show the version.
@@ -62,19 +62,22 @@ public enum CLIReport {
             if lhs.size.bytes != rhs.size.bytes { return lhs.size.bytes > rhs.size.bytes }
             return lhs.url.path(percentEncoded: false) < rhs.url.path(percentEncoded: false)
         }
-        var lines = items.map { item in
+        var lines = [
+            "No app found: \(LeftoverGrouping.noAppFoundTotal(of: report))",
+            "All app data scanned: \(LeftoverGrouping.total(of: report)), including data of installed apps",
+            "Sizes are estimates; ≥ means part could not be read.",
+            "",
+        ]
+        lines += items.map { item in
             "\(size(item.size))\t\(label(for: item.ownership))\t\(path(item.url, home: home))"
         }
-        var sizes = items.map(\.size)
-        if report.issues.contains(where: \.leavesGap) {
-            sizes.append(SizeEstimate(bytes: 0, complete: false))
-        }
-        lines.append("Estimated total: \(total(sizes))")
+        lines.append("")
         lines.append("Searched for apps in: \(searchedRoots.map { path($0, home: home) }.joined(separator: ", "))")
         if !report.inventoryComplete {
             lines.append("The app list is incomplete, so \"no app found\" may be wrong.")
         }
         lines += issueLines(inventoryIssues + report.issues, home: home)
+        lines += ["", footer]
         return lines.joined(separator: "\n")
     }
 
@@ -99,9 +102,11 @@ public enum CLIReport {
         }
         lines += issueLines(issues, home: home)
         if !issues.isEmpty { lines.append("") }
-        lines.append("Undercroft v0.1 only reports; it does not remove anything.")
+        lines.append(footer)
         return lines.joined(separator: "\n")
     }
+
+    static let footer = "Undercroft v0.1 only reports; it does not remove anything."
 
     public static func ruleLoadingError(_ error: any Error) -> String {
         "Could not load bundled rules: \(error.localizedDescription)"
