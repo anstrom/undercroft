@@ -84,14 +84,16 @@ Correct a mistake in an earlier commit on the same branch with a fixup, never an
 
 ```bash
 git commit --fixup=<sha>
-git rebase --autosquash origin/main
+git -c sequence.editor=true rebase -i --autosquash origin/main
 ```
+
+Keep the `-i`: before git 2.44, `--autosquash` without it silently leaves the fixups in place.
 
 Never push bare `fixup!` commits. Force-push only with a pinned lease, never `-f`/`--force`, and never
 force-push `main`:
 
 ```bash
-git push --force-with-lease=my-branch:$(git rev-parse origin/my-branch) origin HEAD:my-branch
+git push --force-with-lease="my-branch:$(git rev-parse origin/my-branch)" origin HEAD:my-branch
 ```
 
 ## Before every push
@@ -118,14 +120,13 @@ and check out with `persist-credentials: false`. Renovate updates the pins.
 
 ## Testing
 
-Tests are not optional. Every change in behaviour ships with tests; "tests later" is not accepted.
+Every change in behaviour ships with tests.
 
 - Framework: Swift Testing (`import Testing`, `@Test`, `#expect`).
 - Build fixtures in a temporary directory (`FileManager.default.temporaryDirectory` + UUID) and remove
   them afterwards.
 - Required coverage: the happy path, the primary error path (missing or unreadable folder), and every
   guard in `Trasher` the change touches.
-- Tautological tests (asserting language invariants) do not count.
 
 ## Code review
 
@@ -150,12 +151,5 @@ Every implementation gets an independent review before it is reported done — `
 
 ## Project structure
 
-```
-Sources/
-  UndercroftCore/   — all logic: AppInventory, LeftoverFinder, DiskUsage, Rule/RuleEvaluator
-    Rules/          — bundled disk-hog rules (JSON)
-  undercroft/       — CLI (thin shell over the core)
-  UndercroftApp/    — SwiftUI app (thin shell over the core)
-Tests/UndercroftCoreTests/
-docs/superpowers/   — design specs and implementation plans
-```
+All logic lives in `Sources/UndercroftCore`; the CLI (`undercroft`) and the app (`UndercroftApp`) are thin
+shells over it.
